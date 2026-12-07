@@ -6,6 +6,7 @@ On the very first run it only records existing posts (no flood of old posts).
 """
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -13,7 +14,8 @@ from pathlib import Path
 TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
 WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
-API = "https://graph.facebook.com/v25.0/me/posts"
+GRAPH = "https://graph.facebook.com/v25.0"
+PAGE_ID = os.environ.get("FB_PAGE_ID", "61562109565616")
 
 
 def load_state():
@@ -27,11 +29,29 @@ def save_state(ids):
     STATE.write_text(json.dumps(ids[-200:], indent=0))
 
 
+def graph(path, **params):
+    q = urllib.parse.urlencode(params)
+    with urllib.request.urlopen(f"{GRAPH}/{path}?{q}", timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def page_token():
+    """FB_PAGE_TOKEN may hold either a Page token or the long-lived *user* token
+    from Meta's Access Token Tool. With a user token, look up the Page's own token."""
+    try:
+        pages = graph("me/accounts", fields="id,name,access_token", access_token=TOKEN).get("data", [])
+    except urllib.error.HTTPError:
+        return TOKEN  # already a Page token (me/accounts is not available for Pages)
+    if not pages:
+        return TOKEN
+    match = [p for p in pages if p["id"] == PAGE_ID] or pages
+    print(f"using Page token for: {match[0]['name']}")
+    return match[0]["access_token"]
+
+
 def fetch_posts():
-    q = urllib.parse.urlencode({"fields": "id,message,permalink_url,created_time,full_picture",
-                                "limit": 10, "access_token": TOKEN})
-    with urllib.request.urlopen(f"{API}?{q}", timeout=30) as r:
-        return json.loads(r.read().decode("utf-8")).get("data", [])
+    return graph("me/posts", fields="id,message,permalink_url,created_time,full_picture",
+                 limit=10, access_token=page_token()).get("data", [])
 
 
 def post(p):
