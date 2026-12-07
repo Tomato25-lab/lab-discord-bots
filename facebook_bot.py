@@ -17,7 +17,7 @@ TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip().strip('"\'').strip()
 WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "").strip().strip('"\'').strip()  # tolerate stray spaces/quotes from pasting
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
 GRAPH = "https://graph.facebook.com/v25.0"
-PAGE_ID = os.environ.get("FB_PAGE_ID", "61562109565616")
+PAGE_ID = os.environ.get("FB_PAGE_ID", "308650649009167")  # The Lab Trading (Graph API Page ID)
 TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: re-share the latest post now
 
 
