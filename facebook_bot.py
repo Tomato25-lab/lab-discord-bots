@@ -18,7 +18,7 @@ WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "").strip().strip('"\'').strip() 
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
 GRAPH = "https://graph.facebook.com/v25.0"
 PAGE_ID = os.environ.get("FB_PAGE_ID", "308650649009167")  # The Lab Trading (Graph API Page ID)
-TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: re-share the latest post now
+TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: share the latest post now, exactly as a real share
 
 
 def load_state():
@@ -105,7 +105,7 @@ def main():
     if TEST:  # share the newest post once, leave state alone
         latest = [p for p in posts if p.get("permalink_url")]
         if latest:
-            post(latest[0], test=True)
+            post(latest[0])  # posted exactly as a real share would look
         print(f"test: fetched {len(posts)} posts, shared {1 if latest else 0}")
         return
     seen = load_state()

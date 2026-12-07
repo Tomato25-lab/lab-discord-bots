@@ -9,6 +9,11 @@ on:
         description: "Test mode: post one sample news alert and re-share the latest Facebook post now"
         type: boolean
         default: false
+      only:
+        description: "Which bot to run"
+        type: choice
+        options: [both, news, facebook]
+        default: both
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
       - name: "Forex Factory news to #economic-calendar"
         env:
           NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
+        if: ${{ inputs.only != 'facebook' }}
         run: python news_bot.py
         continue-on-error: true
 
@@ -39,6 +45,7 @@ jobs:
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           THELAB_WEBHOOK_URL: ${{ secrets.THELAB_WEBHOOK_URL }}
+        if: ${{ inputs.only != 'news' }}
         run: python facebook_bot.py
         continue-on-error: true
 
