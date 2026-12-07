@@ -11,6 +11,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/81ac7fc6bd642a2114cbe1ab6abaf8a7.png?size=256"  # The Lab logo, used as the bot avatar
+
 TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
 WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
@@ -59,7 +61,7 @@ def post(p):
     if len(text) > 300:
         text = text[:300].rsplit(" ", 1)[0] + "…"
     content = f"📣 **โพสต์ใหม่จาก The Lab Trading** | New post\n{p['permalink_url']}"
-    payload = {"username": "The Lab • Facebook", "content": content}
+    payload = {"username": "The Lab • Facebook", "avatar_url": LOGO, "content": content}
     if text or p.get("full_picture"):
         embed = {"url": p["permalink_url"], "color": 0x1877F2}
         if text:

@@ -11,6 +11,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/81ac7fc6bd642a2114cbe1ab6abaf8a7.png?size=256"  # The Lab logo, used as the bot avatar
+
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 WEBHOOK = os.environ.get("NEWS_WEBHOOK_URL", "")
 STATE = Path(__file__).parent / "state" / "news_posted.json"
@@ -45,7 +47,7 @@ def fetch_events():
 
 
 def post(embed):
-    body = json.dumps({"username": "The Lab • News", "embeds": [embed]}).encode()
+    body = json.dumps({"username": "The Lab • News", "avatar_url": LOGO, "embeds": [embed]}).encode()
     req = urllib.request.Request(WEBHOOK, data=body, method="POST",
                                  headers={"Content-Type": "application/json",
                                           "User-Agent": "TheLab-Discord-News/1.0"})
