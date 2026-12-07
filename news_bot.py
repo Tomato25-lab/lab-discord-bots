@@ -61,7 +61,7 @@ def main():
         sys.exit("NEWS_WEBHOOK_URL secret is missing")
     if not WEBHOOK.startswith("https://"):
         sys.exit("NEWS_WEBHOOK_URL doesn't look like a webhook link "
-                 f"(should start with https://discord.com/api/webhooks/, starts with {WEBHOOK[:4]!r})")
+                 "(it should be the full link starting with https://discord.com/api/webhooks/)")
     now = datetime.now(timezone.utc)
     posted = load_state()
     events = fetch_events()
