@@ -3,10 +3,15 @@ name: Discord bots
 on:
   schedule:
     - cron: "7,37 * * * *"   # every 30 minutes (fits the free private-repo minutes)
-  workflow_dispatch: {}       # "Run workflow" button for testing
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Test mode: post one sample news alert and re-share the latest Facebook post now"
+        type: boolean
+        default: false
 
 permissions:
-  contents: write             # lets the job save state/ so nothing is posted twice
+  contents: write
 
 concurrency:
   group: discord-bots
@@ -15,19 +20,22 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    env:
+      TEST_MODE: ${{ inputs.test && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Forex Factory news -> #economic-calendar
+      - name: "Forex Factory news to #economic-calendar"
         env:
           NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
         run: python news_bot.py
         continue-on-error: true
 
-      - name: Facebook Page -> #the-lab
+      - name: "Facebook Page to #the-lab"
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           THELAB_WEBHOOK_URL: ${{ secrets.THELAB_WEBHOOK_URL }}
@@ -35,6 +43,7 @@ jobs:
         continue-on-error: true
 
       - name: Save state
+        if: ${{ !inputs.test }}
         run: |
           git config user.name "lab-bot"
           git config user.email "lab-bot@users.noreply.github.com"

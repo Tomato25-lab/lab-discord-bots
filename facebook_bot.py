@@ -18,6 +18,7 @@ WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
 GRAPH = "https://graph.facebook.com/v25.0"
 PAGE_ID = os.environ.get("FB_PAGE_ID", "61562109565616")
+TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: re-share the latest post now
 
 
 def load_state():
@@ -56,11 +57,13 @@ def fetch_posts():
                  limit=10, access_token=page_token()).get("data", [])
 
 
-def post(p):
+def post(p, test=False):
     text = (p.get("message") or "").strip()
     if len(text) > 300:
         text = text[:300].rsplit(" ", 1)[0] + "…"
     content = f"📣 **โพสต์ใหม่จาก The Lab Trading** | New post\n{p['permalink_url']}"
+    if test:
+        content = "🧪 **ทดสอบระบบ | Test message**\n" + content
     payload = {"username": "The Lab • Facebook", "avatar_url": LOGO, "content": content}
     if text or p.get("full_picture"):
         embed = {"url": p["permalink_url"], "color": 0x1877F2}
@@ -80,6 +83,12 @@ def main():
         print("Facebook bot not set up yet (FB_PAGE_TOKEN / THELAB_WEBHOOK_URL missing) - skipping")
         return
     posts = fetch_posts()
+    if TEST:  # share the newest post once, leave state alone
+        latest = [p for p in posts if p.get("permalink_url")]
+        if latest:
+            post(latest[0], test=True)
+        print(f"test: fetched {len(posts)} posts, shared {1 if latest else 0}")
+        return
     seen = load_state()
     if seen is None:  # first run: remember what's already there, post nothing
         save_state([p["id"] for p in reversed(posts)])

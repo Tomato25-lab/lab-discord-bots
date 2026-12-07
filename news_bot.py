@@ -25,6 +25,8 @@ WANTED = {"High": ("🔴", "High Impact", 0xE53935),
           "Holiday": ("⚪", "Bank Holiday / Non-Economic", 0x9E9E9E),
           "Non-Economic": ("⚪", "Non-Economic", 0x9E9E9E)}
 
+TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: post the next event now
+
 THAI_DAYS = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
 
 
@@ -67,7 +69,10 @@ def main():
         when = datetime.fromisoformat(ev["date"]).astimezone(timezone.utc)
         until = when - now
         key = f'{ev["date"]}|{ev["title"]}'
-        if key in posted or not (LEAD - GRACE < until <= LEAD):
+        if TEST:
+            if until.total_seconds() <= 0:
+                continue
+        elif key in posted or not (LEAD - GRACE < until <= LEAD):
             continue
         icon, label, color = WANTED[ev["impact"]]
         local = when.astimezone(BKK)
@@ -79,19 +84,26 @@ def main():
             fields.append({"name": "Forecast", "value": ev["forecast"], "inline": True})
         if ev.get("previous"):
             fields.append({"name": "Previous", "value": ev["previous"], "inline": True})
+        lead_text = (f"🧪 **ทดสอบระบบ | Test message** — ข่าวถัดไปจะออก <t:{int(when.timestamp())}:R>\n"
+                     if TEST else
+                     f"ข่าวจะออกในอีกประมาณ **5 ชั่วโมง** — <t:{int(when.timestamp())}:R>\n")
         embed = {
             "title": f'{icon} USD • {ev["title"]}',
-            "description": f"ข่าวจะออกในอีกประมาณ **5 ชั่วโมง** — <t:{int(when.timestamp())}:R>\n"
-                           "ระวังความผันผวน วางแผนความเสี่ยงก่อนเข้าเทรด",
+            "description": lead_text + "ระวังความผันผวน วางแผนความเสี่ยงก่อนเข้าเทรด",
             "color": color,
             "fields": fields,
             "footer": {"text": "Source: Forex Factory • The Lab Trading"},
             "timestamp": when.isoformat(),
         }
         post(embed)
-        posted.add(key)
         sent += 1
-    save_state(posted)
+        if TEST:
+            break  # one sample alert is enough; state is left untouched
+        posted.add(key)
+    if TEST and not sent:
+        print("test: no upcoming USD red/grey-folder events left this week")
+    if not TEST:
+        save_state(posted)
     print(f"checked {len(events)} events, posted {sent}")
 
 
