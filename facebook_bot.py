@@ -13,8 +13,8 @@ from pathlib import Path
 
 LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/81ac7fc6bd642a2114cbe1ab6abaf8a7.png?size=256"  # The Lab logo, used as the bot avatar
 
-TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
-WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
+TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip().strip('"\'').strip()
+WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "").strip().strip('"\'').strip()  # tolerate stray spaces/quotes from pasting
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
 GRAPH = "https://graph.facebook.com/v25.0"
 PAGE_ID = os.environ.get("FB_PAGE_ID", "61562109565616")
@@ -34,8 +34,17 @@ def save_state(ids):
 
 def graph(path, **params):
     q = urllib.parse.urlencode(params)
-    with urllib.request.urlopen(f"{GRAPH}/{path}?{q}", timeout=30) as r:
-        return json.loads(r.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(f"{GRAPH}/{path}?{q}", timeout=30) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        # print Facebook's error message (never the token) so problems show in the Actions log
+        try:
+            msg = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:
+            msg = ""
+        print(f"Graph API error on {path}: HTTP {e.code} {msg}")
+        raise
 
 
 def page_token():
@@ -45,6 +54,7 @@ def page_token():
         pages = graph("me/accounts", fields="id,name,access_token", access_token=TOKEN).get("data", [])
     except urllib.error.HTTPError:
         return TOKEN  # already a Page token (me/accounts is not available for Pages)
+    print(f"token can see {len(pages)} Page(s)")
     if not pages:
         return TOKEN
     match = [p for p in pages if p["id"] == PAGE_ID] or pages
@@ -53,8 +63,14 @@ def page_token():
 
 
 def fetch_posts():
+    token = page_token()
+    try:
+        info = graph("me", fields="id,name", access_token=token)
+        print(f"reading posts as: {info.get('name')} ({info.get('id')})")
+    except urllib.error.HTTPError:
+        pass
     return graph("me/posts", fields="id,message,permalink_url,created_time,full_picture",
-                 limit=10, access_token=page_token()).get("data", [])
+                 limit=10, access_token=token).get("data", [])
 
 
 def post(p, test=False):
@@ -81,6 +97,9 @@ def post(p, test=False):
 def main():
     if not TOKEN or not WEBHOOK:
         print("Facebook bot not set up yet (FB_PAGE_TOKEN / THELAB_WEBHOOK_URL missing) - skipping")
+        return
+    if not WEBHOOK.startswith("https://"):
+        print("THELAB_WEBHOOK_URL doesn't look like a webhook link (should start with https://discord.com/api/webhooks/)")
         return
     posts = fetch_posts()
     if TEST:  # share the newest post once, leave state alone

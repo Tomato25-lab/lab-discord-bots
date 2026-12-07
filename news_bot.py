@@ -14,7 +14,7 @@ from pathlib import Path
 LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/81ac7fc6bd642a2114cbe1ab6abaf8a7.png?size=256"  # The Lab logo, used as the bot avatar
 
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-WEBHOOK = os.environ.get("NEWS_WEBHOOK_URL", "")
+WEBHOOK = os.environ.get("NEWS_WEBHOOK_URL", "").strip().strip('"\'').strip()  # tolerate stray spaces/quotes from pasting
 STATE = Path(__file__).parent / "state" / "news_posted.json"
 BKK = timezone(timedelta(hours=7))
 LEAD = timedelta(hours=5)
@@ -59,6 +59,9 @@ def post(embed):
 def main():
     if not WEBHOOK:
         sys.exit("NEWS_WEBHOOK_URL secret is missing")
+    if not WEBHOOK.startswith("https://"):
+        sys.exit("NEWS_WEBHOOK_URL doesn't look like a webhook link "
+                 f"(should start with https://discord.com/api/webhooks/, starts with {WEBHOOK[:4]!r})")
     now = datetime.now(timezone.utc)
     posted = load_state()
     events = fetch_events()
