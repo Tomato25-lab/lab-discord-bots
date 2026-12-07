@@ -1,7 +1,7 @@
 """Forex Factory -> Discord #economic-calendar.
 
 Posts one alert per USD red-folder (High) or grey-folder (Holiday / Non-Economic)
-event, about 5 hours before it happens. Times shown in Bangkok time.
+event, about 5 hours before it happens. English text, times in UTC+7 (Bangkok).
 Runs every 30 minutes from GitHub Actions; state/news_posted.json prevents duplicates.
 """
 import json
@@ -27,7 +27,6 @@ WANTED = {"High": ("🔴", "High Impact", 0xE53935),
 
 TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: post the next event now
 
-THAI_DAYS = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
 
 
 def load_state():
@@ -79,20 +78,19 @@ def main():
             continue
         icon, label, color = WANTED[ev["impact"]]
         local = when.astimezone(BKK)
-        day = THAI_DAYS[local.weekday()]
-        fields = [{"name": "เวลา (ไทย) | Time (BKK)",
-                   "value": f'วัน{day} {local:%d/%m/%Y} • **{local:%H:%M}**', "inline": False},
-                  {"name": "ระดับ | Impact", "value": f"{icon} {label}", "inline": True}]
+        fields = [{"name": "Time (UTC+7)",
+                   "value": f'{local:%A, %d %b %Y} • **{local:%H:%M}**', "inline": False},
+                  {"name": "Impact", "value": f"{icon} {label}", "inline": True}]
         if ev.get("forecast"):
             fields.append({"name": "Forecast", "value": ev["forecast"], "inline": True})
         if ev.get("previous"):
             fields.append({"name": "Previous", "value": ev["previous"], "inline": True})
-        lead_text = (f"🧪 **ทดสอบระบบ | Test message** — ข่าวถัดไปจะออก <t:{int(when.timestamp())}:R>\n"
+        lead_text = (f"🧪 **Test message** — next event <t:{int(when.timestamp())}:R>\n"
                      if TEST else
-                     f"ข่าวจะออกในอีกประมาณ **5 ชั่วโมง** — <t:{int(when.timestamp())}:R>\n")
+                     f"Releasing in about **5 hours** — <t:{int(when.timestamp())}:R>\n")
         embed = {
             "title": f'{icon} USD • {ev["title"]}',
-            "description": lead_text + "ระวังความผันผวน วางแผนความเสี่ยงก่อนเข้าเทรด",
+            "description": lead_text + "Expect volatility. Plan your risk before you trade.",
             "color": color,
             "fields": fields,
             "footer": {"text": "Source: Forex Factory • The Lab Trading"},
