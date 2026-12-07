@@ -13,7 +13,7 @@ from pathlib import Path
 TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
 WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
 STATE = Path(__file__).parent / "state" / "fb_posted.json"
-API = "https://graph.facebook.com/v21.0/me/posts"
+API = "https://graph.facebook.com/v25.0/me/posts"
 
 
 def load_state():
