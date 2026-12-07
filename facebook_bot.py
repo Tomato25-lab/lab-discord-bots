@@ -1,0 +1,75 @@
+"""Facebook Page -> Discord #the-lab.
+
+Every new post on The Lab Trading Facebook Page is shared to #the-lab as a link.
+Runs every 30 minutes from GitHub Actions; state/fb_posted.json prevents duplicates.
+On the very first run it only records existing posts (no flood of old posts).
+"""
+import json
+import os
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
+WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "")
+STATE = Path(__file__).parent / "state" / "fb_posted.json"
+API = "https://graph.facebook.com/v21.0/me/posts"
+
+
+def load_state():
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    return None
+
+
+def save_state(ids):
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(ids[-200:], indent=0))
+
+
+def fetch_posts():
+    q = urllib.parse.urlencode({"fields": "id,message,permalink_url,created_time,full_picture",
+                                "limit": 10, "access_token": TOKEN})
+    with urllib.request.urlopen(f"{API}?{q}", timeout=30) as r:
+        return json.loads(r.read().decode("utf-8")).get("data", [])
+
+
+def post(p):
+    text = (p.get("message") or "").strip()
+    if len(text) > 300:
+        text = text[:300].rsplit(" ", 1)[0] + "…"
+    content = f"📣 **โพสต์ใหม่จาก The Lab Trading** | New post\n{p['permalink_url']}"
+    payload = {"username": "The Lab • Facebook", "content": content}
+    if text or p.get("full_picture"):
+        embed = {"url": p["permalink_url"], "color": 0x1877F2}
+        if text:
+            embed["description"] = text
+        if p.get("full_picture"):
+            embed["image"] = {"url": p["full_picture"]}
+        payload["embeds"] = [embed]
+    req = urllib.request.Request(WEBHOOK, data=json.dumps(payload).encode(), method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          "User-Agent": "TheLab-Discord-FB/1.0"})
+    urllib.request.urlopen(req, timeout=30).read()
+
+
+def main():
+    if not TOKEN or not WEBHOOK:
+        print("Facebook bot not set up yet (FB_PAGE_TOKEN / THELAB_WEBHOOK_URL missing) - skipping")
+        return
+    posts = fetch_posts()
+    seen = load_state()
+    if seen is None:  # first run: remember what's already there, post nothing
+        save_state([p["id"] for p in reversed(posts)])
+        print(f"first run: recorded {len(posts)} existing posts")
+        return
+    new = [p for p in reversed(posts) if p["id"] not in seen and p.get("permalink_url")]
+    for p in new:
+        post(p)
+        seen.append(p["id"])
+    save_state(seen)
+    print(f"posted {len(new)} new posts")
+
+
+if __name__ == "__main__":
+    main()
