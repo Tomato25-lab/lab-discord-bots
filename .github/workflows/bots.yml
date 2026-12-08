@@ -9,6 +9,10 @@ on:
         description: "Test mode: post one sample news alert and re-share the latest Facebook post now"
         type: boolean
         default: false
+      weekly:
+        description: "Post this week's full USD calendar to #economic-calendar"
+        type: boolean
+        default: false
       only:
         description: "Which bot to run"
         type: choice
@@ -27,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TEST_MODE: ${{ inputs.test && '1' || '' }}
+      WEEKLY: ${{ inputs.weekly && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
 

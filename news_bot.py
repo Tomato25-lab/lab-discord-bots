@@ -1,7 +1,7 @@
 """Forex Factory -> Discord #economic-calendar.
 
 Posts one alert per USD red-folder (High) or grey-folder (Holiday / Non-Economic)
-event, about 5 hours before it happens. English text, times in UTC+7 (Bangkok).
+event, about 8 hours before it happens. WEEKLY=1 posts the whole week's calendar once. English text, times in UTC+7 (Bangkok).
 Runs every 30 minutes from GitHub Actions; state/news_posted.json prevents duplicates.
 """
 import json
@@ -17,8 +17,8 @@ FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 WEBHOOK = os.environ.get("NEWS_WEBHOOK_URL", "").strip().strip('"\'').strip()  # tolerate stray spaces/quotes from pasting
 STATE = Path(__file__).parent / "state" / "news_posted.json"
 BKK = timezone(timedelta(hours=7))
-LEAD = timedelta(hours=5)
-# Post when the event is between 5h and (5h - grace) away. Grace covers
+LEAD = timedelta(hours=8)
+# Post when the event is between 8h and (8h - grace) away. Grace covers
 # GitHub's late cron runs so nothing is missed.
 GRACE = timedelta(minutes=60)
 WANTED = {"High": ("🔴", "High Impact", 0xE53935),
@@ -26,6 +26,7 @@ WANTED = {"High": ("🔴", "High Impact", 0xE53935),
           "Non-Economic": ("⚪", "Non-Economic", 0x9E9E9E)}
 
 TEST = os.environ.get("TEST_MODE") == "1"  # manual test run: post the next event now
+WEEKLY = os.environ.get("WEEKLY") == "1"  # manual run: post the whole week's calendar
 
 
 
@@ -55,6 +56,49 @@ def post(embed):
     urllib.request.urlopen(req, timeout=30).read()
 
 
+def weekly(events):
+    """One message with every USD red/grey-folder event this week, grouped by Bangkok day."""
+    rows = []
+    for ev in events:
+        if ev.get("country") != "USD" or ev.get("impact") not in WANTED:
+            continue
+        when = datetime.fromisoformat(ev["date"]).astimezone(BKK)
+        rows.append((when, ev))
+    rows.sort(key=lambda r: r[0])
+    if not rows:
+        print("weekly: no USD red/grey-folder events this week")
+        return
+    days = {}
+    for when, ev in rows:
+        days.setdefault(when.date(), []).append((when, ev))
+    fields = []
+    for day, items in days.items():
+        lines = []
+        for when, ev in items:
+            icon = WANTED[ev["impact"]][0]
+            extra = []
+            if ev.get("forecast"):
+                extra.append(f'F: {ev["forecast"]}')
+            if ev.get("previous"):
+                extra.append(f'P: {ev["previous"]}')
+            tail = f' · {" · ".join(extra)}' if extra else ""
+            t = "All day" if ev["impact"] != "High" and "T00:00:00" in ev["date"] else f"**{when:%H:%M}**"
+            lines.append(f'{icon} {t} — {ev["title"]}{tail}')
+        fields.append({"name": f"{day:%A %d %b}", "value": "\n".join(lines)[:1024], "inline": False})
+    first, last = rows[0][0], rows[-1][0]
+    embed = {
+        "title": "📅 USD Economic Calendar — this week",
+        "description": (f"{first:%d %b} – {last:%d %b %Y} · times in **UTC+7 (Bangkok)**\n"
+                        "🔴 High impact · ⚪ Bank holiday / non-economic\n"
+                        "Each event also gets its own alert about **8 hours** before release."),
+        "color": 0xE53935,
+        "fields": fields[:25],
+        "footer": {"text": "Source: Forex Factory • The Lab Trading"},
+    }
+    post(embed)
+    print(f"weekly: posted {len(rows)} events over {len(days)} days")
+
+
 def main():
     if not WEBHOOK:
         sys.exit("NEWS_WEBHOOK_URL secret is missing")
@@ -64,6 +108,9 @@ def main():
     now = datetime.now(timezone.utc)
     posted = load_state()
     events = fetch_events()
+    if WEEKLY:
+        weekly(events)
+        return
     sent = 0
     for ev in events:
         if ev.get("country") != "USD" or ev.get("impact") not in WANTED:
@@ -87,7 +134,7 @@ def main():
             fields.append({"name": "Previous", "value": ev["previous"], "inline": True})
         lead_text = (f"🧪 **Test message** — next event <t:{int(when.timestamp())}:R>\n"
                      if TEST else
-                     f"Releasing in about **5 hours** — <t:{int(when.timestamp())}:R>\n")
+                     f"Releasing in about **8 hours** — <t:{int(when.timestamp())}:R>\n")
         embed = {
             "title": f'{icon} USD • {ev["title"]}',
             "description": lead_text + "Expect volatility. Plan your risk before you trade.",
