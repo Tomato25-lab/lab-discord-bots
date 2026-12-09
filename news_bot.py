@@ -121,7 +121,7 @@ def main():
         if TEST:
             if until.total_seconds() <= 0:
                 continue
-        elif key in posted or not (LEAD - GRACE < until <= LEAD):
+        elif key in posted or not (timedelta(0) < until <= LEAD):  # catch up if a run was missed
             continue
         icon, label, color = WANTED[ev["impact"]]
         local = when.astimezone(BKK)
@@ -134,7 +134,7 @@ def main():
             fields.append({"name": "Previous", "value": ev["previous"], "inline": True})
         lead_text = (f"🧪 **Test message** — next event <t:{int(when.timestamp())}:R>\n"
                      if TEST else
-                     f"Releasing in about **8 hours** — <t:{int(when.timestamp())}:R>\n")
+                     f"Releasing in about **{max(1, round(until.total_seconds() / 3600))} hour{'s' if round(until.total_seconds() / 3600) != 1 else ''}** — <t:{int(when.timestamp())}:R>\n")
         embed = {
             "title": f'{icon} USD • {ev["title"]}',
             "description": lead_text + "Expect volatility. Plan your risk before you trade.",
