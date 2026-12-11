@@ -1,8 +1,7 @@
 name: Discord bots
 
 on:
-  schedule:
-    - cron: "7,37 * * * *"   # every 30 minutes (fits the free private-repo minutes)
+  # Triggered every 30 minutes by cron-job.org (GitHub's own schedule was unreliable).
   workflow_dispatch:
     inputs:
       test:
