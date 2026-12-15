@@ -49,7 +49,7 @@ def fetch_events():
 
 
 def post(embed):
-    body = json.dumps({"username": "The Lab • News", "avatar_url": LOGO, "embeds": [embed]}).encode()
+    body = json.dumps({"username": "Economic News", "avatar_url": LOGO, "embeds": [embed]}).encode()
     req = urllib.request.Request(WEBHOOK, data=body, method="POST",
                                  headers={"Content-Type": "application/json",
                                           "User-Agent": "TheLab-Discord-News/1.0"})
