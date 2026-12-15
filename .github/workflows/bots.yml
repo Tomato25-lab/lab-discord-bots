@@ -15,7 +15,7 @@ on:
       only:
         description: "Which bot to run"
         type: choice
-        options: [both, news, facebook]
+        options: [both, news, facebook, profile]
         default: both
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: "Forex Factory news to #economic-calendar"
         env:
           NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
-        if: ${{ inputs.only != 'facebook' }}
+        if: ${{ inputs.only != 'facebook' && inputs.only != 'profile' }}
         run: python news_bot.py
         continue-on-error: true
 
@@ -49,9 +49,15 @@ jobs:
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           THELAB_WEBHOOK_URL: ${{ secrets.THELAB_WEBHOOK_URL }}
-        if: ${{ inputs.only != 'news' }}
+        if: ${{ inputs.only != 'news' && inputs.only != 'profile' }}
         run: python facebook_bot.py
         continue-on-error: true
+
+      - name: "Set Economic News webhook name and picture"
+        env:
+          NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
+        if: ${{ inputs.only == 'profile' }}
+        run: python set_profile.py
 
       - name: Save state
         if: ${{ !inputs.test }}
