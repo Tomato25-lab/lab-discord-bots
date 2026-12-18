@@ -12,10 +12,14 @@ on:
         description: "Post this week's full USD calendar to #economic-calendar"
         type: boolean
         default: false
+      thread:
+        description: "Thread id (only for assets)"
+        type: string
+        default: ""
       only:
         description: "Which bot to run"
         type: choice
-        options: [both, news, facebook, profile]
+        options: [both, news, facebook, profile, assets]
         default: both
 
 permissions:
@@ -41,7 +45,7 @@ jobs:
       - name: "Forex Factory news to #economic-calendar"
         env:
           NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
-        if: ${{ inputs.only != 'facebook' && inputs.only != 'profile' }}
+        if: ${{ inputs.only != 'facebook' && inputs.only != 'profile' && inputs.only != 'assets' }}
         run: python news_bot.py
         continue-on-error: true
 
@@ -49,7 +53,7 @@ jobs:
         env:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           THELAB_WEBHOOK_URL: ${{ secrets.THELAB_WEBHOOK_URL }}
-        if: ${{ inputs.only != 'news' && inputs.only != 'profile' }}
+        if: ${{ inputs.only != 'news' && inputs.only != 'profile' && inputs.only != 'assets' }}
         run: python facebook_bot.py
         continue-on-error: true
 
@@ -58,6 +62,13 @@ jobs:
           NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
         if: ${{ inputs.only == 'profile' }}
         run: python set_profile.py
+
+      - name: "Upload promo images to a staff thread"
+        env:
+          NEWS_WEBHOOK_URL: ${{ secrets.NEWS_WEBHOOK_URL }}
+          THREAD_ID: ${{ inputs.thread }}
+        if: ${{ inputs.only == 'assets' }}
+        run: python post_assets.py
 
       - name: Save state
         if: ${{ !inputs.test }}
