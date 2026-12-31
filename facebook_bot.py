@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/81ac7fc6bd642a2114cbe1ab6abaf8a7.png?size=256"  # The Lab logo, used as the bot avatar
+LOGO = "https://cdn.discordapp.com/icons/1259229956559343688/d72ae5571097df8d96462c6e7b687e13.png?size=256"  # The Lab logo, used as the bot avatar
 
 TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip().strip('"\'').strip()
 WEBHOOK = os.environ.get("THELAB_WEBHOOK_URL", "").strip().strip('"\'').strip()  # tolerate stray spaces/quotes from pasting
